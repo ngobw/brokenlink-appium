@@ -4,6 +4,8 @@ import fs from "node:fs";
 import {
   waitForPossibleSafari,
   isSafariErrorPage,
+  closeWebViewWithDone,
+  isInAppWebViewBroken,
 } from "../appium-brokenlinks/ios-helpers.js";
 
 const APP_BUNDLE_ID = "com.techieminion.brokenlink.brokenlink";
@@ -164,18 +166,18 @@ async function checkDetailLinks(driver, cardLabel, brokenLinks) {
       try {
         await el.click();
 
-        const safariOpened = await waitForPossibleSafari(driver, 8000);
         let isBroken = false;
 
-        if (safariOpened) {
-          isBroken = await isSafariErrorPage(driver);
-          await returnToApp(driver);
+        try {
+          // after clicking, if it opens an in-app WebView, apply your rule
+          isBroken = await isInAppWebViewBroken(driver, 8000);
+          
+          // ALWAYS close the WebView explicitly
+          await closeWebViewWithDone(driver);
 
-          // IMPORTANT: after returning from Safari, you want to be sure you’re back on the detail screen.
-          // If your app sometimes returns to list, you may need a guard here (see note below).
-        } else {
-          // Link navigated within the app; optional validation logic can go here.
-          // For now just back out.
+        } catch (e) {
+          // If webview/marker never appears, treat it as not-a-webview navigation:
+          // just try to recover by going back.
           await goBackInApp(driver);
         }
 

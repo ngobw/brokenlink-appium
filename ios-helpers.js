@@ -57,3 +57,32 @@ export async function waitForLoadOrFail(driver, contentLocator, timeoutMs = 8000
 
   return { ok: false, reason: "Timed out waiting for destination" };
 }
+
+export async function isInAppWebViewBroken(driver, timeout = 8000) {
+  // // Wait for webview to appear
+  // const webview = await driver.$(
+  //   "-ios predicate string: type == 'XCUIElementTypeWebView'"
+  // );
+  // await webview.waitForExist({ timeout });
+
+  // Find the 4th XCUIElementTypeOther after the WebView
+  const marker = await driver.$("//XCUIElementTypeWindow/XCUIElementTypeOther[2]/XCUIElementTypeOther[2]/XCUIElementTypeOther/XCUIElementTypeOther/XCUIElementTypeOther/XCUIElementTypeOther/XCUIElementTypeOther/XCUIElementTypeOther[1]/XCUIElementTypeOther/XCUIElementTypeOther/XCUIElementTypeOther/XCUIElementTypeWebView/XCUIElementTypeWebView/XCUIElementTypeWebView/XCUIElementTypeOther/XCUIElementTypeOther/XCUIElementTypeOther/XCUIElementTypeOther");
+  await marker.waitForExist({ timeout });
+
+  const name = (await marker.getAttribute("name")) || "";
+  return name.trim() === "";
+}
+
+export async function closeWebViewWithDone(driver, timeout = 5000) {
+  const doneBtn = await driver.$(
+    "-ios predicate string: type == 'XCUIElementTypeOther' AND name == 'Done' AND label == 'Done'"
+  );
+
+  if (await doneBtn.waitForExist({ timeout })) {
+    await doneBtn.click();
+    await driver.pause(600);
+    return true;
+  }
+
+  throw new Error("Done button not found to close WebView");
+}
